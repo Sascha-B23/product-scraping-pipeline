@@ -13,8 +13,10 @@ The repository must be public. The checker runs headlessly on GitHub Actions' Ub
 ### Availability check
 
 - Use Playwright in headless mode on GitHub Actions' Ubuntu runner.
-- Check the availability of the matching variant, identified by variant ID `51137534525712`; finding the text “White Chocolate” in a selector alone is not sufficient.
-- Load the variant-specific product URL first. If it is unavailable or renders no product controls, try `https://morenutrition.de/products/chunky-flavour` once as a fallback, then check the same variant ID.
+- Keep the target variant ID and product name as editable constants. Defaults are ID `51137534525712` and name `White Chocolate`.
+- Load the variant-specific product URL first. Determine availability from the selected option only: treat it as unavailable when it is marked sold out/Coming Soon or has disabled, grayed-out styling. Badges or disabled styling on other options must not affect the result.
+- If the variant-specific URL is unavailable or does not select the configured variant, load `https://morenutrition.de/products/chunky-flavour` once and select the configured product name from the rendered variant controls (radio, select, or equivalent accessible option).
+- Verify that the fallback selection updates the product variant control before deciding availability; finding the product name in the page alone is not sufficient.
 - Make one daily check, with at most this single conditional fallback navigation. Do not add further retries, repeated polling, or anti-bot workarounds.
 - Use a scheduled GitHub Actions workflow and support `workflow_dispatch` for manual runs.
 - Document that GitHub Actions schedules use UTC and scheduled runs can be delayed.
@@ -29,21 +31,27 @@ The repository must be public. The checker runs headlessly on GitHub Actions' Ub
 ### Notification state
 
 - Persist a small notification-state file in the repository so the state survives workflow runs.
+- Track successful notifications by the combined variant ID and product name, so one product's notification does not suppress another's.
 - Update the state only after the email sends successfully. A failed email must leave the alert eligible for a later run.
 - If the workflow commits the updated state file, authenticate with the built-in `GITHUB_TOKEN` and grant only the required `contents: write` permission.
-- Document how to reset the state file to allow another alert.
+- Document how to reset one variant's record or all notification state to allow another alert.
 
 ### Security and scope
 
 - Use a public GitHub repository.
+- Assume source code and workflow definitions are visible to everyone; never store credentials in files.
+- Trigger the secret-using workflow only on its daily schedule and through `workflow_dispatch`. Do not run it for `pull_request` or `pull_request_target` events. Manual runs must be limited to trusted users with repository write access.
+- Protect the default branch and review workflow and dependency changes, since workflow code can access configured secrets when it runs.
+- Do not expose secrets to untrusted pull-request code or print secrets in logs.
 - Give the workflow only the permissions it needs.
 - Do not commit credentials, tokens, or other secrets.
 - Keep the implementation and dependencies minimal; do not add unrelated scraping or notification features.
 
 ## Implementation contract
 
-- Keep the tracked notification state in `notification-state.json` at the repository root, using a small JSON object with a `notified` boolean (initial value: `false`).
+- Keep the tracked notification state in `notification-state.json` at the repository root, using a small JSON object with a `notifications` array (initial value: `[]`). Each record contains `variantId`, `productName`, and a `notified` boolean.
 - Treat the state as notified only after the SMTP send operation resolves successfully.
+- Check notification state using both the configured variant ID and product name.
 - Have the workflow persist a state-file change using `GITHUB_TOKEN`; avoid granting unrelated repository permissions.
 - Keep the availability and notification decision logic testable without making a real network request or sending email.
 
@@ -55,7 +63,7 @@ The root README must concisely explain:
 - How to configure the required GitHub Actions secrets.
 - How to create a Gmail App Password in Google Account security settings.
 - How to run the workflow manually and that scheduled runs use UTC and may be delayed.
-- How to reset `notification-state.json` to `{"notified":false}` and commit the reset to receive another alert.
+- How to reset a variant's notification record, or all records in `notification-state.json`, and commit the reset to receive another alert.
 
 ## Acceptance criteria
 
