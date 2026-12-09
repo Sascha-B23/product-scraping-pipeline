@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Check availability (headed)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/check-availability.js",
+      "args": ["--headed"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Check availability (headless)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/check-availability.js",
+      "args": ["--headless"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

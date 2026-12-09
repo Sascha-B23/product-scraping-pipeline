@@ -1,0 +1,18 @@
+{
+  "name": "product-scraping-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "playwright install chromium",
+    "check:availability": "node src/check-availability.js",
+    "check:availability:by-name": "node src/check-availability.js --by-name",
+    "check:availability:headless": "node src/check-availability.js --headless",
+    "check:availability:headed": "node src/check-availability.js --headed",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "nodemailer": "10.6.6",
+    "playwright": "1.65.2"
+  }
+}
