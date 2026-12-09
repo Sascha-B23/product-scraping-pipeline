@@ -5,6 +5,12 @@ on:
     - cron: "0 4 * * *"
     - cron: "0 5 * * *"
   workflow_dispatch:
+    inputs:
+      product_name:
+        description: Optional flavor name for an availability-only manual check
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -40,13 +46,13 @@ jobs:
 
       - name: Check out repository
         if: steps.schedule_gate.outputs.should_run == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
         if: steps.schedule_gate.outputs.should_run == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -57,7 +63,7 @@ jobs:
 
       - name: Cache Playwright browser
         if: steps.schedule_gate.outputs.should_run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -71,15 +77,24 @@ jobs:
         run: npx playwright install --only-shell chromium
 
       - name: Check availability and send one-time alert
-        if: steps.schedule_gate.outputs.should_run == 'true'
+        if: steps.schedule_gate.outputs.should_run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.product_name == '')
         run: npm run check:availability:headless
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
 
+      - name: Manually check a named product and alert if available
+        if: steps.schedule_gate.outputs.should_run == 'true' && github.event_name == 'workflow_dispatch' && inputs.product_name != ''
+        run: npm run check:availability:by-name -- --product-name "$PRODUCT_NAME" --headless --send-email
+        env:
+          PRODUCT_NAME: ${{ inputs.product_name }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+
       - name: Persist notification state
-        if: steps.schedule_gate.outputs.should_run == 'true'
+        if: steps.schedule_gate.outputs.should_run == 'true' && (github.event_name != 'workflow_dispatch' || inputs.product_name == '')
         run: |
           if git diff --quiet -- notification-state.json; then
             echo "Notification state did not change."

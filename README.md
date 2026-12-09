@@ -16,7 +16,7 @@ Add these **repository Actions secrets** under **Settings → Secrets and variab
 
 Create the App Password in your [Google Account security settings](https://myaccount.google.com/apppasswords); Google requires 2-Step Verification. Never put credentials in the repository or print them in logs. Review workflow and dependency changes, and protect `main`. If branch rules require pull requests for every change, allow the GitHub Actions bot to bypass that rule for its notification-state commit.
 
-The workflow uses GitHub's standard `ubuntu-latest` runner and checks daily at **06:00 German time (Europe/Berlin)**. GitHub schedules use UTC, so the workflow has 04:00 and 05:00 UTC entries and runs only the one matching Germany's daylight-saving offset. GitHub may delay scheduled runs. To test it manually, open **Actions → Daily availability check → Run workflow** and select `main`. A manual run also contacts the product page.
+The workflow uses GitHub's standard `ubuntu-latest` runner and checks daily at **06:00 German time (Europe/Berlin)**. GitHub schedules use UTC, so the workflow has 04:00 and 05:00 UTC entries and runs only the one matching Germany's daylight-saving offset. GitHub may delay scheduled runs. To run it manually, open **Actions → Daily availability check → Run workflow** and select `main`. Leave **Product name** empty to run the normal configured check. To check another flavor, enter its name; this checks availability by name and sends the usual alert email only if it is available. This manual name-based check does not read or change notification state, so repeating it can send another email.
 
 The workflow uses only `contents: write` permission so the built-in `GITHUB_TOKEN` can persist notification state. No additional token secret is needed.
 
@@ -51,10 +51,10 @@ Use the Gmail App Password, not your normal account password. These environment 
 
 You can use `npm run check:availability:headless` instead of the headed command. If notification state already contains the configured variant ID and product name, the script skips the live check; remove that record from `notification-state.json` before testing again.
 
-For a one-off **check-only** lookup by product name, bypassing the variant-ID URL, run:
+For a one-off lookup by product name, bypassing the variant-ID URL, run:
 
 ```powershell
 npm run check:availability:by-name -- --product-name "Milky Cream Cake" --headed
 ```
 
-This opens the base product page, selects the exact matching option, and prints its availability. If the option is not visible, it rejects optional cookies when prompted, opens the collapsed flavor selector, and retries. It does not read or change notification state, send email, or require Gmail environment variables. Use `--headless` instead of `--headed` for a headless run; omit `--product-name NAME` to check the configured `PRODUCT_NAME`.
+This opens the base product page, selects the exact matching option, and prints its availability. If the option is not visible, it rejects optional cookies when prompted, opens the collapsed flavor selector, and retries. By default, it does not read or change notification state or send email. Use `--headless` instead of `--headed` for a headless run; omit `--product-name NAME` to check the configured `PRODUCT_NAME`. Add `--send-email` to send the usual alert email if the selected product is available; configure the three Gmail environment variables above first. This also leaves notification state unchanged.

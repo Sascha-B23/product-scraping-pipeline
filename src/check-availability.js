@@ -50,6 +50,7 @@ export function parseRunOptions(args) {
     headless: true,
     byName: false,
     productName: PRODUCT_NAME,
+    sendEmail: false,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -61,6 +62,8 @@ export function parseRunOptions(args) {
       options.headless = true;
     } else if (arg === "--by-name") {
       options.byName = true;
+    } else if (arg === "--send-email") {
+      options.sendEmail = true;
     } else if (arg === "--product-name") {
       const productName = args[index + 1];
       if (!productName || productName.startsWith("--")) {
@@ -72,7 +75,7 @@ export function parseRunOptions(args) {
       index += 1;
     } else {
       throw new Error(
-        "Usage: node src/check-availability.js [--headed|--headless] [--by-name] [--product-name NAME]",
+        "Usage: node src/check-availability.js [--headed|--headless] [--by-name] [--product-name NAME] [--send-email]",
       );
     }
   }
@@ -83,6 +86,10 @@ export function parseRunOptions(args) {
 
   if (!options.productName) {
     throw new Error("--product-name requires a non-empty name.");
+  }
+
+  if (options.sendEmail && !options.byName) {
+    throw new Error("--send-email can only be used with --by-name.");
   }
 
   return options;
@@ -656,6 +663,26 @@ export async function checkProductAvailabilityByName(page, productName) {
   return result.available;
 }
 
+export async function sendNamedProductAlertIfAvailable(
+  available,
+  productName,
+  emailSender = sendAvailabilityEmail,
+) {
+  if (typeof available !== "boolean") {
+    throw new TypeError("Product availability must be a boolean.");
+  }
+
+  if (!available) {
+    return false;
+  }
+
+  await emailSender(process.env, {
+    productName,
+    productUrl: FALLBACK_PRODUCT_URL,
+  });
+  return true;
+}
+
 async function main() {
   const options = parseRunOptions(process.argv.slice(2));
   if (options.byName) {
@@ -674,6 +701,17 @@ async function main() {
           mode: "name-only",
         }),
       );
+      if (options.sendEmail) {
+        const emailSent = await sendNamedProductAlertIfAvailable(
+          available,
+          options.productName,
+        );
+        console.log(
+          emailSent
+            ? "Availability email sent; notification state was not changed."
+            : "No email sent because the product is unavailable.",
+        );
+      }
     } finally {
       await browser.close();
     }

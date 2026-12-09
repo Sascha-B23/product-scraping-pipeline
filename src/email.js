@@ -12,7 +12,10 @@ function requiredSecret(env, name) {
   return value.trim();
 }
 
-export async function sendAvailabilityEmail(env = process.env) {
+export async function sendAvailabilityEmail(
+  env = process.env,
+  { productName = PRODUCT_NAME, productUrl = PRODUCT_URL } = {},
+) {
   const user = requiredSecret(env, "GMAIL_USER");
   const appPassword = requiredSecret(env, "GMAIL_APP_PASSWORD").replace(
     /\s/g,
@@ -33,7 +36,7 @@ export async function sendAvailabilityEmail(env = process.env) {
   await transporter.sendMail({
     from: user,
     to: recipient,
-    subject: `${PRODUCT_NAME} is available`,
-    text: `${PRODUCT_NAME} is available on More Nutrition:\n${PRODUCT_URL}`,
+    subject: `${productName} is available`,
+    text: `${productName} is available on More Nutrition:\n${productUrl}`,
   });
 }

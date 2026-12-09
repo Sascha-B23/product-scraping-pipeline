@@ -12,6 +12,7 @@ import {
   PRODUCT_URL,
   PRODUCT_NAME,
   readProductState,
+  sendNamedProductAlertIfAvailable,
   VARIANT_ID,
 } from "../src/check-availability.js";
 import {
@@ -357,9 +358,50 @@ test("parses a name-based check as check-only product-name mode", () => {
       headless: false,
       byName: true,
       productName: "Milky Cream Cake",
+      sendEmail: false,
     },
   );
+  assert.deepEqual(
+    parseRunOptions(["--by-name", "--send-email"]),
+    {
+      headless: true,
+      byName: true,
+      productName: PRODUCT_NAME,
+      sendEmail: true,
+    },
+  );
+  assert.throws(
+    () => parseRunOptions(["--send-email"]),
+    /only be used with --by-name/,
+  );
   assert.throws(() => parseRunOptions(["--product-name"]), /requires/);
+});
+
+test("manual named-product email sends only when available and does not use state", async () => {
+  const sentEmails = [];
+  const emailSender = async (...args) => sentEmails.push(args);
+
+  assert.equal(
+    await sendNamedProductAlertIfAvailable(
+      false,
+      "Milky Cream Cake",
+      emailSender,
+    ),
+    false,
+  );
+  assert.equal(sentEmails.length, 0);
+
+  assert.equal(
+    await sendNamedProductAlertIfAvailable(
+      true,
+      "Milky Cream Cake",
+      emailSender,
+    ),
+    true,
+  );
+  assert.equal(sentEmails.length, 1);
+  assert.equal(sentEmails[0][1].productName, "Milky Cream Cake");
+  assert.equal(sentEmails[0][1].productUrl, FALLBACK_PRODUCT_URL);
 });
 
 test("rejects conflicting or unknown browser mode options", () => {
