@@ -16,7 +16,7 @@ Add these **repository Actions secrets** under **Settings → Secrets and variab
 
 Create the App Password in your [Google Account security settings](https://myaccount.google.com/apppasswords); Google requires 2-Step Verification. Never put credentials in the repository or print them in logs. Review workflow and dependency changes, and protect `main`. If branch rules require pull requests for every change, allow the GitHub Actions bot to bypass that rule for its notification-state commit.
 
-The workflow uses GitHub's standard `ubuntu-latest` runner. It checks daily at **09:15 UTC**; scheduled runs use UTC and GitHub may delay them. To test it manually, open **Actions → Daily availability check → Run workflow** and select `main`. A manual run also contacts the product page.
+The workflow uses GitHub's standard `ubuntu-latest` runner and checks daily at **06:00 German time (Europe/Berlin)**. GitHub schedules use UTC, so the workflow has 04:00 and 05:00 UTC entries and runs only the one matching Germany's daylight-saving offset. GitHub may delay scheduled runs. To test it manually, open **Actions → Daily availability check → Run workflow** and select `main`. A manual run also contacts the product page.
 
 The workflow uses only `contents: write` permission so the built-in `GITHUB_TOKEN` can persist notification state. No additional token secret is needed.
 

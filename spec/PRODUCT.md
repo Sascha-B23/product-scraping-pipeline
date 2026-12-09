@@ -18,6 +18,7 @@ The repository must be public. The checker runs headlessly on GitHub Actions' Ub
 - If the variant-specific URL is unavailable or does not select the configured variant, load `https://morenutrition.de/products/chunky-flavour` once and select the configured product name from the rendered variant controls (radio, select, or equivalent accessible option).
 - Verify that the fallback selection updates the product variant control before deciding availability; finding the product name in the page alone is not sufficient.
 - Make one daily check, with at most this single conditional fallback navigation. Do not add further retries, repeated polling, or anti-bot workarounds.
+- Run the daily check at 06:00 Europe/Berlin time throughout both CET and CEST.
 - Use a scheduled GitHub Actions workflow and support `workflow_dispatch` for manual runs.
 - Document that GitHub Actions schedules use UTC and scheduled runs can be delayed.
 

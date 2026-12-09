@@ -2,7 +2,8 @@ name: Daily availability check
 
 on:
   schedule:
-    - cron: "15 9 * * *"
+    - cron: "0 4 * * *"
+    - cron: "0 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,33 +19,59 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Select the 06:00 Europe/Berlin schedule
+        id: schedule_gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          should_run=true
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            offset="$(TZ=Europe/Berlin date +%z)"
+            case "$SCHEDULE:$offset" in
+              "0 4 * * *:+0200"|"0 5 * * *:+0100")
+                ;;
+              *)
+                should_run=false
+                echo "Skipping inactive UTC schedule $SCHEDULE at Berlin offset $offset."
+                ;;
+            esac
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
       - name: Check out repository
+        if: steps.schedule_gate.outputs.should_run == 'true'
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
+        if: steps.schedule_gate.outputs.should_run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
       - name: Install Node dependencies
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: npm ci --ignore-scripts
 
       - name: Cache Playwright browser
+        if: steps.schedule_gate.outputs.should_run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Chromium system dependencies
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: npx playwright install-deps chromium
 
       - name: Install headless Chromium shell
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: npx playwright install --only-shell chromium
 
       - name: Check availability and send one-time alert
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: npm run check:availability:headless
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
@@ -52,6 +79,7 @@ jobs:
           ALERT_TO: ${{ secrets.ALERT_TO }}
 
       - name: Persist notification state
+        if: steps.schedule_gate.outputs.should_run == 'true'
         run: |
           if git diff --quiet -- notification-state.json; then
             echo "Notification state did not change."
