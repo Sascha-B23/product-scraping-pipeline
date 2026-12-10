@@ -33,7 +33,11 @@ function createPage(
   statuses,
   observation,
   optionName = PRODUCT_NAME,
-  { cookieConsent = false, selectorInitiallyCollapsed = false } = {},
+  {
+    cookieConsent = false,
+    selectorInitiallyCollapsed = false,
+    storeSuggestion = false,
+  } = {},
 ) {
   const visitedUrls = [];
   const observations = Array.isArray(observation)
@@ -42,6 +46,7 @@ function createPage(
   const actions = [];
   let selectorOpen = !selectorInitiallyCollapsed;
   let cookieDismissed = false;
+  let storeSuggestionDismissed = false;
   let consentGroupLookups = 0;
 
   function makeLocator(selector) {
@@ -49,7 +54,10 @@ function createPage(
       count: async () =>
         selector === "variant-selects" ||
         selector === 'button[aria-haspopup="listbox"]' ||
-        selector === "xpath=ancestor::label[1]"
+        selector === "xpath=ancestor::label[1]" ||
+        (selector === "#ModalClose-us-store-suggestion" &&
+          storeSuggestion &&
+          !storeSuggestionDismissed)
           ? 1
           : 0,
       first() {
@@ -60,11 +68,18 @@ function createPage(
       },
       waitFor: async () => {},
       click: async () => {
-        if (selector === 'button[aria-haspopup="listbox"]') {
+        if (selector === "#ModalClose-us-store-suggestion") {
+          storeSuggestionDismissed = true;
+          actions.push("dismiss-store-suggestion");
+        } else if (selector === 'button[aria-haspopup="listbox"]') {
           selectorOpen = true;
           actions.push("open-flavor-selector");
         }
       },
+      isVisible: async () =>
+        selector === "#ModalClose-us-store-suggestion" &&
+        storeSuggestion &&
+        !storeSuggestionDismissed,
       check: async () => {},
       getAttribute: async (name) =>
         selector === 'button[aria-haspopup="listbox"]' &&
@@ -111,6 +126,9 @@ function createPage(
     },
     get selectorOpen() {
       return selectorOpen;
+    },
+    get storeSuggestionDismissed() {
+      return storeSuggestionDismissed;
     },
     async goto(url) {
       visitedUrls.push(url);
@@ -289,6 +307,30 @@ test("rejects optional cookies and retries the collapsed flavor selector", async
   assert.equal(page.selectorOpen, true);
   assert.deepEqual(page.actions, [
     "reject-cookie-consent",
+    "open-flavor-selector",
+  ]);
+});
+
+test("closes the store suggestion that blocks the collapsed flavor selector", async () => {
+  const page = createPage(
+    [200],
+    {
+      controlsPresent: true,
+      variantId: "selected-by-name",
+      productSelected: true,
+      unavailable: false,
+    },
+    "Milky Cream Cake",
+    { selectorInitiallyCollapsed: true, storeSuggestion: true },
+  );
+
+  assert.equal(
+    await checkProductAvailabilityByName(page, "Milky Cream Cake"),
+    true,
+  );
+  assert.equal(page.storeSuggestionDismissed, true);
+  assert.deepEqual(page.actions, [
+    "dismiss-store-suggestion",
     "open-flavor-selector",
   ]);
 });

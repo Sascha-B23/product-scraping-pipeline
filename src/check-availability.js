@@ -317,6 +317,16 @@ async function dismissOptionalCookieConsent(page) {
   return true;
 }
 
+async function dismissOptionalStoreSuggestion(page) {
+  const closeButton = page.locator("#ModalClose-us-store-suggestion");
+  if (!(await closeButton.count()) || !(await closeButton.isVisible())) {
+    return false;
+  }
+
+  await closeButton.click({ timeout: CONTROLS_TIMEOUT_MS });
+  return true;
+}
+
 async function openFlavorSelector(picker) {
   const toggle = picker.locator('button[aria-haspopup="listbox"]').first();
   if (
@@ -333,6 +343,7 @@ async function selectProductNameOnProductPage(page, productName) {
   const picker = page.locator(VARIANT_PICKER_SELECTOR);
   await picker.waitFor({ state: "attached", timeout: CONTROLS_TIMEOUT_MS });
 
+  await dismissOptionalStoreSuggestion(page);
   let optionVisible = await waitForProductNameOption(
     page,
     productName,
@@ -347,6 +358,7 @@ async function selectProductNameOnProductPage(page, productName) {
   }
 
   if (!optionVisible) {
+    await dismissOptionalStoreSuggestion(page);
     await openFlavorSelector(picker);
     optionVisible = await waitForProductNameOption(
       page,
@@ -361,6 +373,7 @@ async function selectProductNameOnProductPage(page, productName) {
     );
   }
 
+  await dismissOptionalStoreSuggestion(page);
   if (!(await selectProductNameInPicker(picker, productName))) {
     throw new Error(
       `Could not find an interactive ${productName} option in the product selector.`,
