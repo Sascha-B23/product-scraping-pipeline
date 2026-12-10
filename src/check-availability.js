@@ -318,7 +318,9 @@ async function dismissOptionalCookieConsent(page) {
 }
 
 async function dismissOptionalStoreSuggestion(page) {
-  const closeButton = page.locator("#ModalClose-us-store-suggestion");
+  const closeButton = page.locator(
+    "#PopupModal-us-store-suggestion[open] #ModalClose-us-store-suggestion",
+  );
   if (!(await closeButton.count()) || !(await closeButton.isVisible())) {
     return false;
   }

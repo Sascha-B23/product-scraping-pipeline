@@ -55,7 +55,8 @@ function createPage(
         selector === "variant-selects" ||
         selector === 'button[aria-haspopup="listbox"]' ||
         selector === "xpath=ancestor::label[1]" ||
-        (selector === "#ModalClose-us-store-suggestion" &&
+        (selector ===
+          "#PopupModal-us-store-suggestion[open] #ModalClose-us-store-suggestion" &&
           storeSuggestion &&
           !storeSuggestionDismissed)
           ? 1
@@ -68,7 +69,10 @@ function createPage(
       },
       waitFor: async () => {},
       click: async () => {
-        if (selector === "#ModalClose-us-store-suggestion") {
+        if (
+          selector ===
+          "#PopupModal-us-store-suggestion[open] #ModalClose-us-store-suggestion"
+        ) {
           storeSuggestionDismissed = true;
           actions.push("dismiss-store-suggestion");
         } else if (selector === 'button[aria-haspopup="listbox"]') {
@@ -77,7 +81,8 @@ function createPage(
         }
       },
       isVisible: async () =>
-        selector === "#ModalClose-us-store-suggestion" &&
+        selector ===
+          "#PopupModal-us-store-suggestion[open] #ModalClose-us-store-suggestion" &&
         storeSuggestion &&
         !storeSuggestionDismissed,
       check: async () => {},
